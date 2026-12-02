@@ -1,0 +1,18 @@
+(version 0.8.1)
+
+(build
+ (all_platforms
+  ((action
+    (progn
+     (when %{pkg-self:dev} (run dune subst))
+     (run dune build -p %{pkg-self:name} -j %{jobs} @install))))))
+
+(depends
+ (all_platforms
+  (dune ocaml dune-configurator conf-libssl)))
+
+(source
+ (fetch
+  (url https://github.com/savonet/ocaml-ssl/archive/refs/tags/v0.8.1.tar.gz)
+  (checksum
+   sha512=32afe3029f523b4854a132ca3f70869f6a2d68e669e82e24bba35e54c8fae3468c6674190daa6d1526f643f22786e80f2f1e45442662679dcd7d3ac3cee609c0)))

@@ -1,0 +1,19 @@
+(version 0.1)
+
+(build
+ (all_platforms
+  ((action
+    (progn
+     (when %{pkg-self:dev} (run dune subst))
+     (run dune build -p %{pkg-self:name} -j %{jobs} @install))))))
+
+(depends
+ (all_platforms
+  (dune ocaml ppxlib)))
+
+(source
+ (fetch
+  (url
+   https://github.com/ocsigen/ppx_devtools/releases/download/0.1/ppx_devtools-0.1.tbz)
+  (checksum
+   sha512=37713e380e9928ec62f30c0bc52b63722ea0a0481043c4140ee96bad9a1782a68fb79d3593ea7b996a49bd479d27d8963b849bf901131eee0dbd4a7c2b3f4512)))

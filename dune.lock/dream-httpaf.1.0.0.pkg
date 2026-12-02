@@ -1,0 +1,28 @@
+(version 1.0.0)
+
+(build
+ (all_platforms ((action (run dune build -p %{pkg-self:name} -j %{jobs})))))
+
+(depends
+ (all_platforms
+  (dream-pure
+   dune
+   gluten
+   gluten-lwt-unix
+   h2
+   h2-lwt-unix
+   httpun
+   httpun-lwt-unix
+   httpun-ws
+   lwt
+   lwt_ppx
+   lwt_ssl
+   ocaml
+   ssl)))
+
+(source
+ (fetch
+  (url
+   https://github.com/camlworks/dream/releases/download/1.0.0/dream-1.0.0.tbz)
+  (checksum
+   sha512=d4482208b3955a60192ca60f69eae1af7e1cf49dc023c495ce94cc9f96c8fffe69dcc77f8004ca7a90b09f1f4b1aa33623b740169af9107264ec9db93592dbff)))
