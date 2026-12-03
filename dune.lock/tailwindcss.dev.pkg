@@ -19,6 +19,7 @@
  (fetch
   (url
    https://github.com/tmattio/opam-tailwindcss/archive/e5bb6361a50c7cc5cad802311e609336583ca08f.tar.gz)
-  (checksum md5=189bc9057283664bbca286a3836868a6)))
+  (checksum
+   sha256=c7219f7897d2bcb6bfc65346d9e75813ec461b98d73ed8daca5a9e7c58b65b38)))
 
 (dev)

@@ -1,0 +1,33 @@
+(version 0.12)
+
+(build
+ (all_platforms
+  ((action
+    (progn
+     (when %{pkg-self:dev} (run dune subst))
+     (run
+      dune
+      build
+      -p
+      %{pkg-self:name}
+      -j
+      %{jobs}
+      --promote-install-files=false
+      @install)
+     (run
+      dune
+      install
+      -p
+      %{pkg-self:name}
+      --create-install-files
+      %{pkg-self:name}))))))
+
+(depends
+ (all_platforms
+  (ocaml ppxlib dune)))
+
+(source
+ (fetch
+  (url https://github.com/ocaml-mlx/mlx/releases/download/0.12/mlx-0.12.tbz)
+  (checksum
+   sha512=7414b6955e4487e640ab9a2bf47ff75df5e8fd60c9f0d9968f4aa53c89a2afbd91eb72db6281baaa5707e372a3503b61f72fa7a92c20e1d4c7725d82b9b9c1cb)))

@@ -39,7 +39,7 @@
   ptime
   fpath
   cmdliner
-  (html_of_jsx (>= 0.0.8))
+  (html_of_jsx (and (>= 0.0.8) (< 0.1.0)))
   dream
   dream-encoding
   tailwindcss
