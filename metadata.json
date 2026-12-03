@@ -7,6 +7,17 @@
       [ "X86_64_unknown_linux_musl" ]
     ],
     "has_certificate": true,
+    "commit": "ad4956a23549a3242d3067ec0aadbe2954c3f025",
+    "tag": "3.25.0"
+  },
+  {
+    "date": 1796256000.0,
+    "targets": [
+      [ "Aarch64_apple_darwin" ],
+      [ "X86_64_apple_darwin" ],
+      [ "X86_64_unknown_linux_musl" ]
+    ],
+    "has_certificate": true,
     "commit": "96a219f178396de49c6274b7972e6791324466a8"
   },
   {
