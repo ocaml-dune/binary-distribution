@@ -41,9 +41,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15-intel
-            name: x86_64-apple-darwin
-            installable: .#dune
           - os: macos-15
             name: aarch64-apple-darwin
             installable: .#dune
@@ -118,8 +115,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15-intel
-            name: x86_64-apple-darwin
           - os: macos-15
             name: aarch64-apple-darwin
           - os: ubuntu-22.04

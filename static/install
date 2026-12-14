@@ -81,7 +81,17 @@ ensure_command() {
 
 case $(uname -ms) in
 'Darwin x86_64')
-    target=x86_64-apple-darwin
+    # A shell running under Rosetta also reports x86_64.
+    if [ "$(sysctl -in sysctl.proc_translated 2>/dev/null)" = 1 ]; then
+        target=aarch64-apple-darwin
+    else
+        target=x86_64-apple-darwin
+        case ${release:-nightly} in
+        nightly|latest)
+            echo 'Warning: Dune binaries for Intel Macs are no longer updated. Installing the last available build.' >&2
+            ;;
+        esac
+    fi
     ;;
 'Darwin arm64')
     target=aarch64-apple-darwin

@@ -12,6 +12,11 @@ it:
 
 The web page is deployed on [nightly.dune.build](https://nightly.dune.build).
 
+New nightly and stable builds are published for Linux (x86-64) and macOS
+(Apple silicon). On Intel Macs, the installer uses the last available build
+for the requested channel. Previously published releases remain available by
+version.
+
 > :hourglass: The pipeline is triggered every day at _01:00 UTC_.
 
 > [!CAUTION]

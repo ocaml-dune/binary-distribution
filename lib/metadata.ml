@@ -36,7 +36,8 @@ module Target = struct
     | X86_64_unknown_linux_musl -> "x86-64", "unknown", "Linux"
   ;;
 
-  let defaults = [ Aarch64_apple_darwin; X86_64_apple_darwin; X86_64_unknown_linux_musl ]
+  (* Keep X86_64_apple_darwin above for previously published bundles. *)
+  let defaults = [ Aarch64_apple_darwin; X86_64_unknown_linux_musl ]
 end
 
 module Pdate = struct
