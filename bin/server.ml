@@ -21,7 +21,10 @@ let matching_bundle ~base_url bundles ~target ~tag request =
   let module Bundle = Sandworm.Metadata.Bundle in
   let bundle =
     match tag with
-    | Some Latest -> Bundle.newest_tagged bundles
+    | Some Latest ->
+      bundles
+      |> List.filter (fun bundle -> List.mem target (Bundle.targets bundle))
+      |> Bundle.newest_tagged
     | Some (Specific version) ->
       List.find_opt
         (fun candidate -> Bundle.matches_criteria ~tag:(Some version) ~target candidate)
