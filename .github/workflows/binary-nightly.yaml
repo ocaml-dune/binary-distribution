@@ -11,7 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       action: ${{ steps.verify.outputs.action }}
+      date: ${{ steps.date.outputs.date }}
     steps:
+      # The other jobs may run on a later day.
+      - id: date
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
         with:
           repository: ocaml/dune
@@ -55,7 +59,7 @@ jobs:
       git-commit: ${{ steps.git-commit.outputs.hash }}
     steps:
       - name: Set DATE environment variable
-        run: echo "DATE=$(date +'%Y-%m-%d')" >> "$GITHUB_ENV"
+        run: echo "DATE=${{ needs.check_build.outputs.date }}" >> "$GITHUB_ENV"
 
       - name: Set archive environment variables
         run: |
@@ -121,7 +125,7 @@ jobs:
             name: x86_64-unknown-linux-musl
 
     runs-on: ${{ matrix.os }}
-    needs: binary
+    needs: [check_build, binary]
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -130,7 +134,7 @@ jobs:
       - name: Install newly-built dune
         run: |
           mkdir -p ~/.local/bin
-          DATE=$(date +'%Y-%m-%d')
+          DATE=${{ needs.check_build.outputs.date }}
           ARCHIVE_DIR="dune-$DATE-${{ matrix.name }}"
           ARCHIVE_TARGZ="${ARCHIVE_DIR}.tar.gz"
           tar xvf $ARCHIVE_TARGZ
@@ -151,7 +155,7 @@ jobs:
 
   deploy:
     runs-on: ubuntu-latest
-    needs: [binary, check-artifacts]
+    needs: [check_build, binary, check-artifacts]
     permissions:
       contents: write
     steps:
@@ -159,10 +163,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install rclone
-
-      - name: Install sandworm external deps
-        run: |
-          sudo apt-get install $(dune show depexts) libev-dev
 
       - name: Prepare SSH env
         shell: bash
@@ -178,14 +178,6 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
 
-      - name: Set up date environment variables
-        run: echo "DATE=$(date +'%Y-%m-%d')" >> "$GITHUB_ENV"
-
-      - name: Set binary environment variables
-        run: |
-          echo "ARCHIVE_TARGZ=dune-$DATE-x86_64-unknown-linux-musl.tar.gz" >> $GITHUB_ENV
-          echo "ARCHIVE_DIR=dune-$DATE-x86_64-unknown-linux-musl" >> $GITHUB_ENV
-
       - name: Checkout
         uses: actions/checkout@v6
 
@@ -193,34 +185,23 @@ jobs:
         with:
           path: /home/runner/artifacts
 
-      - name: Get dune accessible
-        run: |
-          cp "/home/runner/artifacts/x86_64-unknown-linux-musl/$ARCHIVE_TARGZ" .
-          tar -xvf "$ARCHIVE_TARGZ"
-          mkdir -p "$HOME/.local/bin"
-          mv "./$ARCHIVE_DIR/dune" "$HOME/.local/bin"
-          rm -rf "./$ARCHIVE_DIR"
-
-      - name: Install Sandworm deps && build
-        run: dune build
-
       - name: Move artifacts to scope
         run: mv "/home/runner/artifacts" "."
 
-      - name: 'TEST -- Export executables and generate HTML'
+      - name: 'TEST -- Publish'
         if: ${{ github.ref == 'refs/heads/staging' }}
-        run: ./_build/install/default/bin/sandworm sync --commit "${{ needs.binary.outputs.git-commit }}" --testing
+        run: ci/publish.sh --testing "${{ needs.check_build.outputs.date }}" "${{ needs.binary.outputs.git-commit }}"
 
-      - name: Export executables and generate HTML
+      - name: Publish
         if: ${{ github.ref != 'refs/heads/staging' }}
-        run: ./_build/install/default/bin/sandworm sync --commit "${{ needs.binary.outputs.git-commit }}"
+        run: ci/publish.sh "${{ needs.check_build.outputs.date }}" "${{ needs.binary.outputs.git-commit }}"
 
       - name: Commit changes to branch
         run: |
           git config --global user.name 'Sandworm'
           git config --global user.email 'ocaml-dune@users.noreply.github.com'
           (git add metadata.json && \
-          git commit -m "Nightly build $(date +'%Y-%m-%d')" && \
+          git commit -m "Nightly build ${{ needs.check_build.outputs.date }}" && \
           git push) || echo "No new data" # Prevent from committing empty stuff
 
   notify:
