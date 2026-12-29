@@ -185,12 +185,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install rclone
 
-      - name: Install dune
-        uses: ocaml-dune/setup-dune@v2
-
-      - name: "Install Sandworm deps & build"
-        run: dune build
-
       - uses: actions/download-artifact@v8
         with:
           path: /home/runner/artifacts
@@ -212,13 +206,13 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
 
-      - name: 'TEST -- Export executables and generate HTML'
+      - name: 'TEST -- Publish'
         if: ${{ inputs.test }}
-        run: ./_build/install/default/bin/sandworm sync --commit "${{ needs.check_build.outputs.commit }}" --tag "${{ needs.check_build.outputs.release }}" --testing
+        run: ci/publish.sh --testing "$(date -u +%F)" "${{ needs.check_build.outputs.commit }}" "${{ needs.check_build.outputs.release }}"
 
-      - name: Export executables and generate HTML
+      - name: Publish
         if: ${{ !inputs.test }}
-        run: ./_build/install/default/bin/sandworm sync --commit "${{ needs.check_build.outputs.commit }}" --tag "${{ needs.check_build.outputs.release }}"
+        run: ci/publish.sh "$(date -u +%F)" "${{ needs.check_build.outputs.commit }}" "${{ needs.check_build.outputs.release }}"
 
       - name: Commit changes to branch
         if: ${{ !inputs.test }}

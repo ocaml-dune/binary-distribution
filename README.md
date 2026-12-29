@@ -63,7 +63,7 @@ key_file = </path/to/your/ssh/private/key>
 ```
 
 If you don't have a `/dune` directory on your server, you might want to change
-the `bucket_dir` variable in [`bin/config.ml`](./bin/config.ml).
+the `remote` variable in [`ci/publish.sh`](./ci/publish.sh).
 
 > [!TIP]
 > For our use case, the _RClone_ configuration is set up to use SFTP but it is
@@ -71,11 +71,11 @@ the `bucket_dir` variable in [`bin/config.ml`](./bin/config.ml).
 
 ## Running
 
-Now your setup is ready, you can execute this list of commands to generate or
-update the files:
+Now your setup is ready, put the archives in `artifacts/<target>/` and run this
+command to upload them and update `metadata.json`:
 
 ```sh
-$ dune exec -- sandworm sync --commit [commit hash]
+$ ci/publish.sh <YYYY-MM-DD> <commit hash> [release]
 ```
 
 ## Running the development server

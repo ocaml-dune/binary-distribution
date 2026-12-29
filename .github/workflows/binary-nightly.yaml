@@ -160,10 +160,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install rclone
 
-      - name: Install sandworm external deps
-        run: |
-          sudo apt-get install $(dune show depexts) libev-dev
-
       - name: Prepare SSH env
         shell: bash
         run: |
@@ -178,14 +174,6 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
 
-      - name: Set up date environment variables
-        run: echo "DATE=$(date +'%Y-%m-%d')" >> "$GITHUB_ENV"
-
-      - name: Set binary environment variables
-        run: |
-          echo "ARCHIVE_TARGZ=dune-$DATE-x86_64-unknown-linux-musl.tar.gz" >> $GITHUB_ENV
-          echo "ARCHIVE_DIR=dune-$DATE-x86_64-unknown-linux-musl" >> $GITHUB_ENV
-
       - name: Checkout
         uses: actions/checkout@v6
 
@@ -193,27 +181,16 @@ jobs:
         with:
           path: /home/runner/artifacts
 
-      - name: Get dune accessible
-        run: |
-          cp "/home/runner/artifacts/x86_64-unknown-linux-musl/$ARCHIVE_TARGZ" .
-          tar -xvf "$ARCHIVE_TARGZ"
-          mkdir -p "$HOME/.local/bin"
-          mv "./$ARCHIVE_DIR/dune" "$HOME/.local/bin"
-          rm -rf "./$ARCHIVE_DIR"
-
-      - name: Install Sandworm deps && build
-        run: dune build
-
       - name: Move artifacts to scope
         run: mv "/home/runner/artifacts" "."
 
-      - name: 'TEST -- Export executables and generate HTML'
+      - name: 'TEST -- Publish'
         if: ${{ github.ref == 'refs/heads/staging' }}
-        run: ./_build/install/default/bin/sandworm sync --commit "${{ needs.binary.outputs.git-commit }}" --testing
+        run: ci/publish.sh --testing "$(date -u +%F)" "${{ needs.binary.outputs.git-commit }}"
 
-      - name: Export executables and generate HTML
+      - name: Publish
         if: ${{ github.ref != 'refs/heads/staging' }}
-        run: ./_build/install/default/bin/sandworm sync --commit "${{ needs.binary.outputs.git-commit }}"
+        run: ci/publish.sh "$(date -u +%F)" "${{ needs.binary.outputs.git-commit }}"
 
       - name: Commit changes to branch
         run: |
