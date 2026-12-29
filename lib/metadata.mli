@@ -1,10 +1,10 @@
 module Target : sig
-  type t
+  type t = string
 
+  val arch : t -> string
+  val os : t -> string
   val to_human_readable_string : t -> string
   val to_description : t -> string
-  val to_triple : t -> string * string * string
-  val of_string : string -> t option
 end
 
 module Bundle : sig
