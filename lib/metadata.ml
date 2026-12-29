@@ -35,9 +35,6 @@ module Target = struct
     | X86_64_apple_darwin -> "x86-64", "apple", "macOS"
     | X86_64_unknown_linux_musl -> "x86-64", "unknown", "Linux"
   ;;
-
-  (* Keep X86_64_apple_darwin above for previously published bundles. *)
-  let defaults = [ Aarch64_apple_darwin; X86_64_unknown_linux_musl ]
 end
 
 module Pdate = struct
@@ -52,12 +49,6 @@ module Pdate = struct
   let to_yojson pdate =
     Ptime.of_date pdate |> Option.get |> Ptime.to_float_s |> [%to_yojson: float]
   ;;
-
-  let equal (l : t) (r : t) =
-    let y, m, d = l in
-    let y', m', d' = r in
-    Int.equal y y' && Int.equal m m' && Int.equal d d'
-  ;;
 end
 
 module Bundle = struct
@@ -70,18 +61,9 @@ module Bundle = struct
     }
   [@@deriving yojson]
 
-  let create ~date ~commit ~tag targets =
-    { date; targets; commit; tag; has_certificate = true }
-  ;;
-
   let targets { targets; _ } = targets
   let commit { commit; _ } = commit
   let tag { tag; _ } = tag
-
-  let create_daily targets =
-    let date = Unix.time () |> Ptime.of_float_s |> Option.get |> Ptime.to_date in
-    create ~date targets
-  ;;
 
   let matches_criteria ~tag ~target t =
     let t =
@@ -162,7 +144,6 @@ module Bundle = struct
     | Some prefix -> prefix ^ date
   ;;
 
-  let equal l r = Pdate.equal l.date r.date && Option.equal String.equal l.tag r.tag
   let ( / ) = Filename.concat
   let to_nightly_url ~base_url ~target ~date = base_url / date / Target.to_string target
   let to_stable_url ~base_url ~target ~tag = base_url / tag / Target.to_string target
@@ -199,16 +180,4 @@ end
 
 type t = Bundle.t list [@@deriving yojson]
 
-let insert_unique bundle = function
-  | [] -> [ bundle ]
-  | bundle_checked :: bs as bundles ->
-    if Bundle.equal bundle bundle_checked then bundle :: bs else bundle :: bundles
-;;
-
 let import_from_json file : t = Yojson.Safe.from_file file |> of_yojson |> Result.get_ok
-
-let export_to_json file t =
-  Out_channel.with_open_bin file (fun oc ->
-    t |> to_yojson |> Yojson.Safe.pretty_to_channel oc;
-    Out_channel.output_char oc '\n')
-;;
