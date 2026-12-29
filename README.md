@@ -12,12 +12,13 @@ it:
 
 The web page is deployed on [nightly.dune.build](https://nightly.dune.build).
 
-New nightly and stable builds are published for Linux (x86-64) and macOS
-(Apple silicon). On Intel Macs, the installer uses the last available build
-for the requested channel. Previously published releases remain available by
-version.
+Nightly builds are published for every platform that `ocaml/dune` builds binaries
+for. If one of them fails to build, its last available build is used. New stable
+builds are published for Linux (x86-64) and macOS (Apple silicon). Previously
+published releases remain available by version.
 
-> :hourglass: The pipeline is triggered every day at _01:00 UTC_.
+> :hourglass: The nightly pipeline is triggered several times a day from _08:07 UTC_,
+> and publishes the binaries that `ocaml/dune` built that day.
 
 > [!CAUTION]
 > The _metadata.json_ file must not be modified manually. If you do so, expect some unexpected behaviours.
@@ -109,7 +110,7 @@ and push force on it:
  $ git push origin staging --force-with-lease # Ensure nobody is not testing in the same time
 ```
 If you want to test this installation script, go to the ["binaries"
-actions](https://github.com/ocaml-dune/binary-distribution/actions/workflows/binary.yaml)
+actions](https://github.com/ocaml-dune/binary-distribution/actions/workflows/binary-nightly.yaml)
 page and run the `Run workflow` on the `staging` branch. 
 
 ### Deploying in production
@@ -119,22 +120,25 @@ extra work to deploy it.
 
 ## Understand the pipeline
 
-This schema provides explanations about the workflow used to build the binaries
-and the certificates, and export them to the correct server.
+This schema provides explanations about the workflow used to build the stable
+binaries and the certificates, and export them to the correct server. The nightly
+binaries are built in `ocaml/dune` instead.
 ![pipeline](./docs/pipeline.svg)
 
 ## User flow
 
 The nightly binary distribution consists of multiple parts:
 
-  1. The GitHub Action `binaries` which spins up GitHub runners, builds Dune on
-     them, verifies the attestation. The tarballs are then uploaded to date-keyed
+  1. The GitHub Action `Binaries (nightly)` which downloads the binaries that the
+     [`Binaries`](https://github.com/ocaml/dune/actions/workflows/binaries.yml)
+     action of `ocaml/dune` built from its `main` branch, and verifies their
+     attestation. The tarballs are then uploaded to date-keyed
      subfolders on `get.dune.build`, along with the `install` script. Then the
      action updates the repository with a new entry into `metadata.json`.
 
-     This action is run nightly if there are changes on the Dune repository. If
-     no changes happened (weekends) it will skip the run and no new binaries
-     will be uploaded.
+     If there are no changes on the Dune repository (weekends), nothing is
+     uploaded, unless a platform was missing before. Then all the binaries of
+     that day are uploaded.
   2. `get.dune.build` is a server hosting static files, uploaded via RClone
      using SFTP as part of the GitHub action. Users eventually download the
      tarballs from this location.
