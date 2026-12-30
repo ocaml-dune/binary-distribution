@@ -20,28 +20,34 @@ tag=${3-} # empty for a nightly build
 directory=${tag:-$date}
 timestamp=$(date -ud "$date" +%s)
 
-# The website reads the targets as OCaml constructors: Aarch64_apple_darwin.
-targets=$(find artifacts -mindepth 1 -maxdepth 1 -type d -printf '%f\n' |
-  sort | sed 's/-/_/g; s/^./\U&/')
-if [ -z "$targets" ]; then
+mapfile -d '' targets < <(
+  find artifacts -mindepth 1 -maxdepth 1 -type d -printf '%f\0' | sort -z)
+if [ ${#targets[@]} = 0 ]; then
   echo "No artifacts to publish" >&2
   exit 1
 fi
+# The website does not start if it does not know the system of a target.
+for target in "${targets[@]}"; do
+  case $target in
+    *-*-darwin* | *-*-linux* | *-*-windows*) ;;
+    *) echo "Unknown target: $target. Add its system here and in lib/metadata.ml." >&2
+       exit 1 ;;
+  esac
+done
 
 rclone copyto -v artifacts "$remote/$directory"
 rclone copyto -v static/install "$remote/install"
 
 # Publishing a build again replaces its entry. The website shows the first build
 # that has a target as the latest one, so keep the newest first.
-jq --argjson date "$timestamp.0" --arg commit "$commit" --arg tag "$tag" \
-  --arg targets "$targets" '
+jq --argjson date "$timestamp.0" --arg commit "$commit" --arg tag "$tag" '
   ({
     $date,
-    targets: ($targets | split("\n") | map([.])),
+    targets: $ARGS.positional,
     has_certificate: true,
     $commit
   } + if $tag == "" then {} else {$tag} end) as $new
   | [$new] + map(select(.date != $date or .tag != $new.tag))
   | sort_by(-.date)
-' metadata.json > metadata.json.new
+' metadata.json --args "${targets[@]}" > metadata.json.new
 mv metadata.json.new metadata.json

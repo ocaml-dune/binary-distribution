@@ -1,39 +1,34 @@
 module Target = struct
-  type t =
-    | Aarch64_apple_darwin
-    | X86_64_apple_darwin
-    | X86_64_unknown_linux_musl
-  [@@deriving yojson]
+  (* A target triple, such as "aarch64-apple-darwin". *)
+  type t = string [@@deriving yojson]
 
-  let to_string = function
-    | Aarch64_apple_darwin -> "aarch64-apple-darwin"
-    | X86_64_apple_darwin -> "x86_64-apple-darwin"
-    | X86_64_unknown_linux_musl -> "x86_64-unknown-linux-musl"
+  let unknown t = failwith (Printf.sprintf "Unknown target %S" t)
+
+  let arch t =
+    match String.split_on_char '-' t with
+    | "aarch64" :: _ -> "ARM64"
+    | "x86_64" :: _ -> "x86-64"
+    | arch :: _ -> arch
+    | [] -> unknown t
   ;;
 
-  let of_string = function
-    | "aarch64-apple-darwin" -> Some Aarch64_apple_darwin
-    | "x86_64-apple-darwin" -> Some X86_64_apple_darwin
-    | "x86_64-unknown-linux-musl" -> Some X86_64_unknown_linux_musl
-    | _ -> None
+  let os t =
+    match String.split_on_char '-' t with
+    | _ :: _ :: "darwin" :: _ -> "macOS"
+    | _ :: _ :: "linux" :: _ -> "Linux"
+    | _ :: _ :: "windows" :: _ -> "Windows"
+    | _ -> unknown t
   ;;
 
-  let to_human_readable_string = function
-    | Aarch64_apple_darwin -> "Apple macOS (ARM64)"
-    | X86_64_apple_darwin -> "Apple macOS (x86-64)"
-    | X86_64_unknown_linux_musl -> "Linux (x86-64, musl)"
-  ;;
+  let to_human_readable_string t = Printf.sprintf "%s (%s)" (os t) (arch t)
 
-  let to_description = function
-    | Aarch64_apple_darwin -> "macOS 14 or later for Apple silicon processors"
-    | X86_64_apple_darwin -> "macOS 14 or later for Intel processors"
-    | X86_64_unknown_linux_musl -> "Linux for Intel 64-bit processors"
-  ;;
-
-  let to_triple = function
-    | Aarch64_apple_darwin -> "aarch64", "apple", "macOS"
-    | X86_64_apple_darwin -> "x86-64", "apple", "macOS"
-    | X86_64_unknown_linux_musl -> "x86-64", "unknown", "Linux"
+  let to_description t =
+    match os t, arch t with
+    | "macOS", "ARM64" -> "macOS 14 or later for Apple silicon processors"
+    | "macOS", _ -> "macOS 14 or later for Intel processors"
+    | os, "ARM64" -> os ^ " for ARM 64-bit processors"
+    | os, "x86-64" -> os ^ " for Intel and AMD 64-bit processors"
+    | os, arch -> Printf.sprintf "%s for %s processors" os arch
   ;;
 end
 
@@ -145,8 +140,8 @@ module Bundle = struct
   ;;
 
   let ( / ) = Filename.concat
-  let to_nightly_url ~base_url ~target ~date = base_url / date / Target.to_string target
-  let to_stable_url ~base_url ~target ~tag = base_url / tag / Target.to_string target
+  let to_nightly_url ~base_url ~target ~date = base_url / date / target
+  let to_stable_url ~base_url ~target ~tag = base_url / tag / target
 
   let to_certificate_url ~base_url ~target t =
     let date = get_date_string_from t in
@@ -164,18 +159,14 @@ module Bundle = struct
 
   let to_download_url ~base_url ~target t =
     let date = get_date_string_from t in
-    let arch = Target.to_string target in
     match t.tag with
     | None ->
       to_nightly_url ~base_url ~target ~date
-      / download_nightly_name ~date:(Some date) arch
-    | Some tag -> to_stable_url ~base_url ~target ~tag / download_stable_name ~tag arch
+      / download_nightly_name ~date:(Some date) target
+    | Some tag -> to_stable_url ~base_url ~target ~tag / download_stable_name ~tag target
   ;;
 
-  let to_download_file target =
-    let arch = Target.to_string target in
-    download_nightly_name ~date:None arch
-  ;;
+  let to_download_file target = download_nightly_name ~date:None target
 end
 
 type t = Bundle.t list [@@deriving yojson]

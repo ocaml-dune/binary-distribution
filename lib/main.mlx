@@ -306,12 +306,11 @@ let release_information ~base_url ~bundle ~target () =
   let targz = Bundle.to_download_file target in
   let cert_href = Bundle.to_certificate_url bundle ~base_url ~target in
   let tar_href = Bundle.to_download_url bundle ~base_url ~target  in
-  let (arch, _, os) = Target.to_triple target in
   <tr class_="odd:bg-tertiary/10">
     <td class_="pl-2.5 lg:pl-14 border"><Link class_="hover:underline" href=tar_href>(JSX.string targz)</Link></td>
     <td class_="py-2.5 pl-2.5 border">"Archive"</td>
-    <td class_="py-2.5 pl-2.5 border">(JSX.string os)</td>
-    <td class_="py-2.5 pl-2.5 border">(JSX.string arch)</td>
+    <td class_="py-2.5 pl-2.5 border">(JSX.string (Target.os target))</td>
+    <td class_="py-2.5 pl-2.5 border">(JSX.string (Target.arch target))</td>
     <td class_="py-2.5 pl-2.5 border">(String.sub (Metadata.Bundle.commit bundle) 0 6 |> JSX.string)</td>
     <td class_="py-2.5 pl-2.5 border">
       <div class_="group w-full flex flex-raw gap-2.5 items-center">
