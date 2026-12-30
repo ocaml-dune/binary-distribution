@@ -171,4 +171,21 @@ end
 
 type t = Bundle.t list [@@deriving yojson]
 
+let latest_nightlies bundles =
+  let nightlies =
+    List.filter (fun bundle -> Option.is_none (Bundle.tag bundle)) bundles
+  in
+  List.fold_left
+    (fun acc bundle ->
+       let missing =
+         List.filter
+           (fun target -> not (List.mem_assoc target acc))
+           (Bundle.targets bundle)
+       in
+       List.rev_append (List.map (fun target -> target, bundle) missing) acc)
+    []
+    nightlies
+  |> List.rev
+;;
+
 let import_from_json file : t = Yojson.Safe.from_file file |> of_yojson |> Result.get_ok

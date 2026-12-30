@@ -230,17 +230,24 @@ let faq () =
   </div>
   </section>
 
-let installation_target ~base_url ~bundle target =
+let installation_target ~base_url ~newest (target, bundle) =
   let open Metadata in
   let title = Target.to_human_readable_string target in
   let desc = Target.to_description target in
   let targz = Bundle.to_download_file target in
   let cert_href = Bundle.to_certificate_url bundle ~base_url ~target in
   let tar_href = Bundle.to_download_url bundle ~base_url ~target  in
+  let date = Bundle.get_date_string_from bundle in
+  let built =
+    if String.equal date newest
+    then "Built on " ^ date
+    else Printf.sprintf "Last built on %s: missing from newer nightlies" date
+  in
   <li class_="w-[420px] flex flex-col justify-center items-end">
-    <div class_="w-full h-[140px] px-4 py-2 mb-2.5 gap-y-2.5 flex flex-col justify-center items-center border-[2px] border-solid border-primary-light rounded-md bg-white">
+    <div class_="w-full min-h-[140px] px-4 py-2 mb-2.5 gap-y-2.5 flex flex-col justify-center items-center border-[2px] border-solid border-primary-light rounded-md bg-white">
       <h4 class_="font-bold">(JSX.string title)</h4>
       <p class_="text-center">(JSX.string desc)</p>
+      <p class_="text-center">(JSX.string built)</p>
       <div class_="flex flex-row items-center justify-center">
         <span class_="mr-2.5">
           <Icons.download class_="stroke-primary-light" />
@@ -260,16 +267,18 @@ let manual_installation ~base_url ~builds () =
     </p>
     <h3 class_="mb-2.5"> "Featured Downloads" </h3>
     <p class_="mb-4">
-      "This is the latest build of the Dune nightly. See the "
+      "These are the latest builds of the Dune nightly for each platform. See the "
       <Link class_="text-[var(--accent)]" href="#build-history">"build history"</Link>
       " section for all past builds."
     </p>
     <ul class_="flex flex-row gap-2.5 justify-around flex-wrap items-center align-center mb-5">
-      (let bundle: Metadata.Bundle.t = builds |> List.hd in
-      bundle
-       |> Metadata.Bundle.targets
-       |> List.map (installation_target ~base_url ~bundle)
-       |> JSX.list)
+      (let latest = Metadata.latest_nightlies builds in
+      let newest =
+        latest
+        |> List.map (fun (_, bundle) -> Metadata.Bundle.get_date_string_from bundle)
+        |> List.fold_left max ""
+      in
+      latest |> List.map (installation_target ~base_url ~newest) |> JSX.list)
     </ul>
 
     <h3 class_="mb-2.5"> "Installing the binary" </h3>

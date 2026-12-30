@@ -27,3 +27,7 @@ end
 
 (* [import_from_json filename] reads the file and parses it into a list of [Bundle.t] *)
 val import_from_json : string -> Bundle.t list
+
+(* The newest nightly bundle of each target. Those of the newest bundle come first.
+   Expects the newest bundles first. *)
+val latest_nightlies : Bundle.t list -> (Target.t * Bundle.t) list
