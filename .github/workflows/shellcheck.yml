@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'static/install'
+
+permissions:
+  contents: read
+
 jobs:
   shellcheck:
     name: "Run Shellcheck on the install script"
