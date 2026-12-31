@@ -30,15 +30,17 @@ jobs:
           path: binary-distribution
       - id: verify
         name: Determine whether there are releases to build
+        env:
+          RELEASE: ${{ inputs.release }}
         run: |
           git ls-remote https://github.com/ocaml/dune.git | grep refs/tags/ | grep -v {} | sed 's#refs/tags/##' > remote
           cut -f 2 < remote > tags
-          DUNE_RELEASES=$(grep -v alpha < tags | grep -v beta | sort -V | tail -n 10)
+          DUNE_RELEASES=$(grep -xE '[0-9]+\.[0-9]+\.[0-9]+' < tags | sort -V | tail -n 10)
           jq -r "[.[]|.tag]|sort|.[]|values" < binary-distribution/metadata.json > built
           BUILT=$(xargs < built)
           echo "Built so far: $BUILT"
           echo "Dune releases are $DUNE_RELEASES"
-          if [ -z "${{ inputs.release }}" ]; then
+          if [ -z "$RELEASE" ]; then
             # no release specified, determine what to build
             for release in $DUNE_RELEASES; do
               if ! grep -x "$release" built > /dev/null; then
@@ -55,7 +57,11 @@ jobs:
             fi
           else
             # release specified manually
-            release="${{ inputs.release }}"
+            release=$RELEASE
+            if ! [[ "$release" =~ ^[0-9]+\.[0-9]+\.[0-9]+(_(alpha|beta)[0-9]+)?$ ]]; then
+              echo "::error::The release must look like 3.25.0 or 3.26.0_alpha1"
+              exit 1
+            fi
             echo "action=BUILD" >> "$GITHUB_OUTPUT"
             echo "release=$release" >> "$GITHUB_OUTPUT"
             commit=$(grep "$release\$" < remote | cut -f 1)
@@ -85,6 +91,8 @@ jobs:
     # if we have nothing new to build, skip
     if: ${{ needs.check_build.outputs.action == 'BUILD' }}
     runs-on: ${{ matrix.os }}
+    env:
+      RELEASE: ${{ needs.check_build.outputs.release }}
     steps:
       - name: Checkout dune
         uses: actions/checkout@v6
@@ -102,7 +110,7 @@ jobs:
 
       - name: Set version
         run: |
-          echo "(version ${{ needs.check_build.outputs.release }})" >> dune-project
+          echo "(version $RELEASE)" >> dune-project
 
       - run: nix build ${{ matrix.installable }}
 
@@ -115,7 +123,7 @@ jobs:
 
       - name: Extract artifact and attestation
         run: |
-          ARCHIVE_DIR="dune-${{ needs.check_build.outputs.release }}-${{ matrix.name }}"
+          ARCHIVE_DIR="dune-$RELEASE-${{ matrix.name }}"
           ARCHIVE_TAR="${ARCHIVE_DIR}.tar"
           mkdir -p ~/build/$ARCHIVE_DIR
           cp ${{ steps.certificate.outputs.bundle-path }} ~/build
@@ -145,6 +153,8 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     needs: [check_build, binary]
+    env:
+      RELEASE: ${{ needs.check_build.outputs.release }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -153,7 +163,7 @@ jobs:
       - name: Install newly-built dune
         run: |
           mkdir -p ~/.local/bin
-          ARCHIVE_DIR="dune-${{ needs.check_build.outputs.release }}-${{ matrix.name }}"
+          ARCHIVE_DIR="dune-$RELEASE-${{ matrix.name }}"
           ARCHIVE_TARGZ="${ARCHIVE_DIR}.tar.gz"
           tar xvf $ARCHIVE_TARGZ
           mv ./$ARCHIVE_DIR/dune ~/.local/bin/dune
@@ -176,6 +186,9 @@ jobs:
     needs: [check_build, binary, check-artifacts]
     permissions:
       contents: write
+    env:
+      RELEASE: ${{ needs.check_build.outputs.release }}
+      COMMIT: ${{ needs.check_build.outputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -208,11 +221,11 @@ jobs:
 
       - name: 'TEST -- Publish'
         if: ${{ inputs.test }}
-        run: ci/publish.sh --testing "$(date -u +%F)" "${{ needs.check_build.outputs.commit }}" "${{ needs.check_build.outputs.release }}"
+        run: ci/publish.sh --testing "$(date -u +%F)" "$COMMIT" "$RELEASE"
 
       - name: Publish
         if: ${{ !inputs.test }}
-        run: ci/publish.sh "$(date -u +%F)" "${{ needs.check_build.outputs.commit }}" "${{ needs.check_build.outputs.release }}"
+        run: ci/publish.sh "$(date -u +%F)" "$COMMIT" "$RELEASE"
 
       - name: Commit changes to branch
         if: ${{ !inputs.test }}
@@ -220,7 +233,7 @@ jobs:
           git config --global user.name 'Sandworm'
           git config --global user.email 'ocaml-dune@users.noreply.github.com'
           (git add metadata.json && \
-          git commit -m "Release build ${{ needs.check_build.outputs.release }}" && \
+          git commit -m "Release build $RELEASE" && \
           git push) || echo "No new data" # Prevent from committing empty stuff
 
   notify:
