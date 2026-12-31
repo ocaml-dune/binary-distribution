@@ -60,7 +60,10 @@ type = sftp
 user = <username>
 host = <replace.myhost.com>
 key_file = </path/to/your/ssh/private/key>
+known_hosts_file = known_hosts
 ```
+
+The host key of the server has to be in `known_hosts`, or the upload is refused.
 
 If you don't have a `/dune` directory on your server, you might want to change
 the `remote` variable in [`ci/publish.sh`](./ci/publish.sh).
