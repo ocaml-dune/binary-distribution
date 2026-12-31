@@ -1,5 +1,14 @@
 [
   {
+    "date": 1798675200.0,
+    "targets": [
+      "aarch64-apple-darwin",
+      "x86_64-unknown-linux-musl"
+    ],
+    "has_certificate": true,
+    "commit": "8c28f373b7d1443de3a81da93d37543c46292158"
+  },
+  {
     "date": 1798588800.0,
     "targets": [
       "aarch64-apple-darwin",
