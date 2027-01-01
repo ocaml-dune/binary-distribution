@@ -6,6 +6,16 @@
       "x86_64-unknown-linux-musl"
     ],
     "has_certificate": true,
+    "commit": "03c963c8e413523d56f8c73616dbbd478323c24f",
+    "tag": "3.26.0"
+  },
+  {
+    "date": 1798761600.0,
+    "targets": [
+      "aarch64-apple-darwin",
+      "x86_64-unknown-linux-musl"
+    ],
+    "has_certificate": true,
     "commit": "19449cd6c65acea417ad37bac4539009436d1f80"
   },
   {
