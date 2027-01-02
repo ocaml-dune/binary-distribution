@@ -199,7 +199,7 @@ let q_and_a = [
       ". Binary installations of stable release are available at"
       <Link href="https://github.com/ocaml-dune/dune-bin-install?tab=readme-ov-file#dune-binary-installer">"Dune Binary Installer"</Link>"."
     </p>
-  ; "Can I install the binary on Windows?", <p>"No, not yet. Watch this space for news!"</p>
+  ; "Can I install the binary on Windows?", <p>"You can download it below, but the installer and Dune package management do not support Windows yet."</p>
   ; "Can I build the nightly of Dune from sources?",
     <div class_="flex flex-col gap-2">
       <p>"Yes. The nightly is just a binary distribution of the latest Dune features."</p>
@@ -305,6 +305,8 @@ let manual_installation ~base_url ~builds () =
       <span class_="font-mono text-block-p">"gh"</span>
       <span>" tool to verify it with the following command: "</span>
     </p>
+    <Code>[JSX.string "$ gh attestation verify ./dune -R ocaml/dune --bundle attestation.json"]</Code>
+    <p class_="mt-2.5 mb-2.5">"Stable binaries and older nightly binaries were built in another repository:"</p>
     <Code>[JSX.string "$ gh attestation verify ./dune -R ocaml-dune/binary-distribution --bundle attestation.json"]</Code>
   </div>
   </section>

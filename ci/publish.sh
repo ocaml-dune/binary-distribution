@@ -38,7 +38,8 @@ done
 rclone copyto -v artifacts "$remote/$directory"
 rclone copyto -v static/install "$remote/install"
 
-# Publishing a build again replaces its entry. The website shows the first build
+# Publishing a build again replaces its entry, but keeps the targets that were
+# published before from the same commit. The website shows the first build
 # that has a target as the latest one, so keep the newest first.
 jq --argjson date "$timestamp.0" --arg commit "$commit" --arg tag "$tag" '
   ({
@@ -47,7 +48,10 @@ jq --argjson date "$timestamp.0" --arg commit "$commit" --arg tag "$tag" '
     has_certificate: true,
     $commit
   } + if $tag == "" then {} else {$tag} end) as $new
-  | [$new] + map(select(.date != $date or .tag != $new.tag))
+  | map(select(.date == $date and .tag == $new.tag)) as $old
+  | [$new | .targets += [$old[] | select(.commit == $commit).targets[]]
+          | .targets |= unique]
+    + (. - $old)
   | sort_by(-.date)
 ' metadata.json --args "${targets[@]}" > metadata.json.new
 mv metadata.json.new metadata.json
